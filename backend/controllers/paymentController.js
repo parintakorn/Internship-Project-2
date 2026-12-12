@@ -117,17 +117,9 @@ exports.uploadSlip = async (req, res) => {
       console.log('✅ Created new payment with full URL:', slipUrl);
       paymentId = insertResult.rows[0].id;
     }
+    // Order status stays unchanged until an administrator verifies the payment.
 
-    // อัพเดทสถานะ order (ถ้าต้องการให้ admin ตรวจสอบก่อน สามารถ comment ออกได้)
-    await pool.query(
-      `UPDATE orders 
-       SET status = 'paid',
-           updated_at = CURRENT_TIMESTAMP
-       WHERE order_id = $1`,
-      [orderId]
-    );
-
-    const paymentResult = await pool.query(
+const paymentResult = await pool.query(
       'SELECT * FROM payments WHERE id = $1',
       [paymentId]
     );
