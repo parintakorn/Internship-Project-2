@@ -3,6 +3,13 @@ const jwt = require('jsonwebtoken');
 const { pool } = require('../config/database');
 
 // สร้าง JWT Token
+const getJwtSecret = () => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET is not configured');
+  }
+  return process.env.JWT_SECRET;
+};
+
 const generateToken = (user) => {
   return jwt.sign(
     {
@@ -12,7 +19,7 @@ const generateToken = (user) => {
       role: user.role,
       name: user.name || ''
     },
-    process.env.JWT_SECRET || '[REDACTED_JWT_SECRET]',
+    getJwtSecret(),
     { expiresIn: '7d' }
   );
 };
@@ -47,7 +54,7 @@ exports.register = async (req, res) => {
     const user = result.rows[0];
     const token = generateToken(user);
 
-    console.log('✅ User registered:', user.email);
+    console.log('User registered successfully.');
 
     res.status(201).json({
       success: true,
@@ -71,7 +78,6 @@ exports.register = async (req, res) => {
     res.status(500).json({ 
       success: false,
       message: 'เกิดข้อผิดพลาดในการลงทะเบียน',
-      error: error.message 
     });
   }
 };
@@ -124,8 +130,8 @@ exports.login = async (req, res) => {
       created_at: user.created_at
     };
 
-    console.log('✅ User logged in:', user.email);
-    console.log('📦 User data sent:', userData);
+    console.log('User logged in successfully.');
+    
 
     res.json({
       success: true,
@@ -138,7 +144,6 @@ exports.login = async (req, res) => {
     res.status(500).json({ 
       success: false,
       message: 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ',
-      error: error.message 
     });
   }
 };
@@ -149,8 +154,8 @@ exports.updateProfile = async (req, res) => {
     const { name, phone, address, district, province, postal_code } = req.body;
     const userId = req.userId;
 
-    console.log('📝 Updating profile for user:', userId);
-    console.log('📦 Update data:', { name, phone, address, district, province, postal_code });
+    
+    
 
     const result = await pool.query(
       `UPDATE users 
@@ -175,7 +180,7 @@ exports.updateProfile = async (req, res) => {
 
     const updatedUser = result.rows[0];
 
-    console.log('✅ Profile updated:', updatedUser);
+    console.log('Profile updated successfully.');
 
     res.json({
       success: true,
@@ -198,7 +203,6 @@ exports.updateProfile = async (req, res) => {
     res.status(500).json({ 
       success: false,
       message: 'เกิดข้อผิดพลาดในการอัพเดทข้อมูล',
-      error: error.message 
     });
   }
 };
@@ -246,7 +250,6 @@ exports.getCurrentUser = async (req, res) => {
     res.status(500).json({ 
       success: false,
       message: 'เกิดข้อผิดพลาด',
-      error: error.message 
     });
   }
 };
@@ -263,7 +266,6 @@ exports.logout = async (req, res) => {
     res.status(500).json({ 
       success: false,
       message: 'เกิดข้อผิดพลาด',
-      error: error.message 
     });
   }
 };
@@ -280,7 +282,9 @@ exports.refreshToken = async (req, res) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || '[REDACTED_JWT_SECRET]');
+    const jwtSecret = getJwtSecret();
+
+    const decoded = jwt.verify(token, jwtSecret);
 
     const newToken = jwt.sign(
       { 
@@ -289,7 +293,7 @@ exports.refreshToken = async (req, res) => {
         email: decoded.email, 
         role: decoded.role 
       },
-      process.env.JWT_SECRET || '[REDACTED_JWT_SECRET]',
+      jwtSecret,
       { expiresIn: '7d' }
     );
 
@@ -302,7 +306,6 @@ exports.refreshToken = async (req, res) => {
     res.status(401).json({ 
       success: false,
       message: 'Token ไม่ถูกต้อง',
-      error: error.message 
     });
   }
 };
@@ -327,10 +330,10 @@ exports.googleLogin = async (req, res) => {
         [email, name, googleId]
       );
       user = result.rows[0];
-      console.log('✅ New Google user created:', email);
+      console.log('Social login user created successfully.');
     } else {
       user = result.rows[0];
-      console.log('✅ Existing Google user logged in:', email);
+      console.log('Social login completed successfully.');
     }
 
     const token = generateToken(user);
@@ -356,7 +359,6 @@ exports.googleLogin = async (req, res) => {
     res.status(500).json({ 
       success: false,
       message: 'เกิดข้อผิดพลาด',
-      error: error.message 
     });
   }
 };
@@ -381,10 +383,10 @@ exports.facebookLogin = async (req, res) => {
         [email, name, facebookId]
       );
       user = result.rows[0];
-      console.log('✅ New Facebook user created:', email);
+      console.log('Social login user created successfully.');
     } else {
       user = result.rows[0];
-      console.log('✅ Existing Facebook user logged in:', email);
+      console.log('Social login completed successfully.');
     }
 
     const token = generateToken(user);
@@ -410,7 +412,6 @@ exports.facebookLogin = async (req, res) => {
     res.status(500).json({ 
       success: false,
       message: 'เกิดข้อผิดพลาด',
-      error: error.message 
     });
   }
 };
@@ -435,10 +436,10 @@ exports.lineLogin = async (req, res) => {
         [email, name, lineId]
       );
       user = result.rows[0];
-      console.log('✅ New LINE user created:', email);
+      console.log('Social login user created successfully.');
     } else {
       user = result.rows[0];
-      console.log('✅ Existing LINE user logged in:', email);
+      console.log('Social login completed successfully.');
     }
 
     const token = generateToken(user);
@@ -464,7 +465,6 @@ exports.lineLogin = async (req, res) => {
     res.status(500).json({ 
       success: false,
       message: 'เกิดข้อผิดพลาด',
-      error: error.message 
     });
   }
 };
