@@ -20,7 +20,11 @@ exports.generateQRCode = async (req, res) => {
 
     const order = orderResult.rows[0];
 
-    const promptPayNumber = process.env.PROMPTPAY_NUMBER || '[REDACTED_PHONE]';
+    const promptPayNumber = process.env.PROMPTPAY_NUMBER;
+    if (!promptPayNumber) {
+      console.error('PROMPTPAY_NUMBER is not configured.');
+      return res.status(500).json({ success: false, message: 'Payment configuration is missing' });
+    }
     const amount = Math.floor(order.total_price);
 
     const promptPayData = `00020101021229370016A000000677010111${promptPayNumber.padStart(13, '0')}5303764540${amount}5802TH63040000`;
@@ -66,11 +70,11 @@ exports.uploadSlip = async (req, res) => {
     console.log('📁 MIME type:', req.file.mimetype);
 
     // ดึง BASE_URL จาก env + ตรวจสอบว่ามีหรือไม่
-    let baseUrl = process.env.BASE_URL;
+    const baseUrl = process.env.BASE_URL;
 
     if (!baseUrl) {
-      console.error('⚠️ BASE_URL ไม่ได้กำหนดใน .env! ใช้ fallback ชั่วคราว');
-      baseUrl = 'http://127.0.0.1:3000';
+      console.error('BASE_URL is not configured.');
+      return res.status(500).json({ success: false, message: 'File URL configuration is missing' });
     }
 
     // ทำให้แน่ใจว่ามี / ท้าย
