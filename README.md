@@ -86,6 +86,7 @@ Configure the required Vite environment variables locally. Browser-exposed varia
 - Never commit `.env` files, access tokens, private keys, or production credentials.
 - Frontend variables prefixed with `VITE_` are public after build.
 - Use separate credentials for local development and production.
+- The Firebase web API key is client-side configuration, not a private secret; restrict its allowed HTTP referrers and review Firebase Authentication and database/storage security rules.
 - Do not use real customer data when demonstrating this project publicly.
 
 ## Project context
